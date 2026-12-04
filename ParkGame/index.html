@@ -54,6 +54,8 @@ canvas{display:block;width:100%;height:100%}
 .level-dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted);transition:all .3s}
 .level-dot.completed{background:var(--success);border-color:var(--success)}
 .level-dot.current{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px rgba(240,165,0,.4);transform:scale(1.3)}
+#level-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px;min-width:340px}
+.lvl-btn{margin-top:0;padding:14px 24px;font-size:17px;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -114,10 +116,16 @@ canvas{display:block;width:100%;height:100%}
     <h1>恭喜<span class="accent">通关!</span></h1>
     <div class="subtitle">你已完成所有停车挑战</div>
     <div class="stats">
-      <div><div class="stat-label">总关卡</div><div class="stat-value">6</div></div>
+      <div><div class="stat-label">总关卡</div><div class="stat-value">5</div></div>
       <div><div class="stat-label">总用时</div><div class="stat-value" id="complete-time"></div></div>
     </div>
     <button class="btn" onclick="startGame()">再来一次</button>
+  </div></div>
+  <div class="screen" id="screen-levels"><div class="screen-content">
+    <h1>暗道<span class="accent">·</span>选关</h1>
+    <div class="subtitle">Secret Level Select</div>
+    <div id="level-grid"></div>
+    <div class="subtitle" style="margin-top:24px;font-size:11px">按 1-6 快速跳关 · L / Esc 关闭</div>
   </div></div>
   <div id="grain"></div>
 </div>
@@ -167,10 +175,10 @@ const LEVELS=[
    ]},
   {name:'标准车位',desc:'在两辆停放车辆之间精准入位',parTime:18,
    carStart:{x:600,y:590,angle:-Math.PI/2},
-   spot:{x:600,y:185,angle:-Math.PI/2,w:155,h:105},
+   spot:{x:600,y:185,angle:Math.PI/2,w:94,h:58},
    obstacles:[
-     {type:'car',x:465,y:185,angle:-Math.PI/2,w:CW,h:CL,color:'#4a7ab5'},
-     {type:'car',x:735,y:185,angle:-Math.PI/2,w:CW,h:CL,color:'#b54a4a'},
+     {type:'car',x:547,y:185,angle:Math.PI/2,w:CW,h:CL,color:'#4a7ab5'},
+     {type:'car',x:653,y:185,angle:Math.PI/2,w:CW,h:CL,color:'#b54a4a'},
      {type:'wall',x:230,y:340,w:26,h:580},
      {type:'wall',x:970,y:340,w:26,h:580},
      {type:'wall',x:600,y:78,w:770,h:26},
@@ -178,21 +186,12 @@ const LEVELS=[
      {type:'wall',x:118,y:340,w:26,h:700},
      {type:'wall',x:1082,y:340,w:26,h:700}
    ]},
-  {name:'侧方停车',desc:'观察车位箭头方向，在路边两车之间完成侧方停车',parTime:40,
-   carStart:{x:170,y:310,angle:0},
-   spot:{x:600,y:438,angle:0,w:215,h:75},
-   obstacles:[
-     {type:'car',x:345,y:438,angle:0,w:CW,h:CL,color:'#5a9a5a'},
-     {type:'car',x:855,y:438,angle:0,w:CW,h:CL,color:'#9a5a9a'},
-     {type:'wall',x:600,y:520,w:1200,h:26},
-     {type:'wall',x:600,y:155,w:1200,h:26},
-     {type:'wall',x:28,y:340,w:26,h:700},
-     {type:'wall',x:1172,y:340,w:26,h:700}
-   ]},
   {name:'狭路相逢',desc:'穿过红色障碍窄道，抵达远端车位',parTime:45,
    carStart:{x:130,y:580,angle:-Math.PI/2},
-   spot:{x:1050,y:155,angle:0,w:150,h:105},
+   spot:{x:1050,y:155,angle:Math.PI,w:94,h:58},
    obstacles:[
+     {type:'car',x:1050,y:102,angle:Math.PI,w:CW,h:CL,color:'#5a7a9a'},
+     {type:'car',x:1050,y:208,angle:Math.PI,w:CW,h:CL,color:'#9a7a3a'},
      {type:'wall',x:260,y:450,w:26,h:320},
      {type:'wall',x:450,y:280,w:26,h:390},
      {type:'wall',x:640,y:450,w:26,h:320},
@@ -204,11 +203,32 @@ const LEVELS=[
      {type:'wall',x:1172,y:340,w:26,h:700}
    ]},
   {name:'倒车入库',desc:'注意车头方向，将车倒进车库',parTime:30,
-   carStart:{x:600,y:580,angle:-Math.PI/2},
-   spot:{x:600,y:205,angle:Math.PI/2,w:150,h:97},   // ← 改为 Math.PI/2
+   carStart:{x:600,y:373,angle:-Math.PI/2},
+   spot:{x:600,y:205,angle:Math.PI/2,w:94,h:58},   // ← 改为 Math.PI/2
    obstacles:[
-     {type:'wall',x:435,y:260,w:26,h:270},
-     {type:'wall',x:765,y:260,w:26,h:270},
+     {type:'car',x:547,y:205,angle:Math.PI/2,w:CW,h:CL,color:'#7a5a9a'},
+     {type:'car',x:653,y:205,angle:Math.PI/2,w:CW,h:CL,color:'#3a8a6a'},
+     // 车库侧墙延伸到底墙，形成狭窄车道
+     {type:'wall',x:435,y:392,w:26,h:534},
+     {type:'wall',x:765,y:392,w:26,h:534},
+     // 起点两侧车辆，限制回旋空间
+     {type:'car',x:550,y:388,angle:-Math.PI/2,w:CW,h:CL,color:'#4a8a7a'},
+     {type:'car',x:650,y:388,angle:-Math.PI/2,w:CW,h:CL,color:'#8a4a6a'},
+     // 终点标志：起始车后部空间全部用车填满，禁止玩家在下部空间活动
+     {type:'car',x:600,y:485,angle:0,w:CW,h:CL,color:'#6a5a8a'},
+     {type:'car',x:600,y:547,angle:0,w:CW,h:CL,color:'#3a7a8a'},
+     {type:'car',x:600,y:609,angle:0,w:CW,h:CL,color:'#8a6a3a'},
+     // 两侧停车区车辆
+     {type:'car',x:230,y:260,angle:-Math.PI/2,w:CW,h:CL,color:'#5a6a9a'},
+     {type:'car',x:230,y:430,angle:-Math.PI/2,w:CW,h:CL,color:'#9a8a3a'},
+     {type:'car',x:230,y:600,angle:-Math.PI/2,w:CW,h:CL,color:'#3a9a8a'},
+     {type:'car',x:355,y:345,angle:-Math.PI/2,w:CW,h:CL,color:'#9a5a7a'},
+     {type:'car',x:355,y:515,angle:-Math.PI/2,w:CW,h:CL,color:'#6a9a4a'},
+     {type:'car',x:845,y:345,angle:-Math.PI/2,w:CW,h:CL,color:'#7a6a9a'},
+     {type:'car',x:845,y:515,angle:-Math.PI/2,w:CW,h:CL,color:'#9a7a3a'},
+     {type:'car',x:970,y:260,angle:-Math.PI/2,w:CW,h:CL,color:'#4a7a9a'},
+     {type:'car',x:970,y:430,angle:-Math.PI/2,w:CW,h:CL,color:'#8a4a4a'},
+     {type:'car',x:970,y:600,angle:-Math.PI/2,w:CW,h:CL,color:'#4a9a6a'},
      {type:'wall',x:600,y:118,w:355,h:26},
      {type:'wall',x:600,y:672,w:800,h:26},
      {type:'wall',x:118,y:340,w:26,h:700},
@@ -216,10 +236,10 @@ const LEVELS=[
    ]},
   {name:'终极挑战',desc:'在极限空间和锥形障碍中完成完美停车',parTime:55,
    carStart:{x:140,y:310,angle:0},
-   spot:{x:600,y:438,angle:0,w:200,h:70},
+   spot:{x:600,y:438,angle:0,w:94,h:58},
    obstacles:[
-     {type:'car',x:375,y:438,angle:0,w:CW,h:CL,color:'#3a6a9a'},
-     {type:'car',x:825,y:438,angle:0,w:CW,h:CL,color:'#9a3a3a'},
+     {type:'car',x:508,y:438,angle:0,w:CW,h:CL,color:'#3a6a9a'},
+     {type:'car',x:692,y:438,angle:0,w:CW,h:CL,color:'#9a3a3a'},
      {type:'wall',x:600,y:510,w:1200,h:26},
      {type:'wall',x:600,y:178,w:1200,h:26},
      {type:'cone',x:480,y:325},
@@ -252,7 +272,13 @@ function makeNoise(){
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();keys[k]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
-  if(k==='enter'){
+  if(k==='l'&&!e.repeat){toggleLevelSel();return}
+  if(selOpen){
+    if(k==='escape'&&!e.repeat)toggleLevelSel();
+    else if(!e.repeat&&k>='1'&&k<='6')jumpLevel(+k-1);
+    return;
+  }
+  if(k==='enter'&&!e.repeat){
     if(state===ST.MENU)startGame();else if(state===ST.INTRO)beginLevel();
     else if(state===ST.SUCCESS)nextLevel();else if(state===ST.CRASHED)retryLevel();
   }
@@ -368,6 +394,7 @@ function drawWall(w){
 
 function drawCone(x,y){
   ctx.save();ctx.translate(x,y);
+
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(2,14,14,5,0,0,Math.PI*2);ctx.fill();
   const g=ctx.createLinearGradient(-10,-16,10,16);g.addColorStop(0,'#e8782a');g.addColorStop(1,'#c45a10');
   ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(13,16);ctx.lineTo(-13,16);ctx.closePath();ctx.fill();
@@ -507,6 +534,7 @@ function updateDots(){
 // ============ FLOW ============
 function startGame(){curLvl=0;totalTime=0;showIntro()}
 function showIntro(){
+  state=ST.INTRO;
   const lv=LEVELS[curLvl];
   document.getElementById('intro-num').textContent=`第 ${curLvl+1} 关 / ${LEVELS.length}`;
   document.getElementById('intro-name').textContent=lv.name;
@@ -537,6 +565,40 @@ function nextLevel(){
     document.getElementById('level-dots').classList.remove('visible');
     return;
   }
+  showIntro();
+}
+
+// ============ 暗道：隐藏选关（仅限知情者，界面无提示） ============
+let selOpen=false,selPrev=null;
+function toggleLevelSel(){
+  const el=document.getElementById('screen-levels');
+  if(selOpen){
+    selOpen=false;el.classList.remove('active');
+    if(selPrev){
+      state=selPrev.state;
+      if(selPrev.screen)showSc(selPrev.screen);else hideSc();
+      selPrev=null;
+    }
+    return;
+  }
+  selPrev={state,screen:document.querySelector('.screen.active')?.id||null};
+  state=ST.INTRO; // 暂停物理模拟
+  hideSc();
+  const g=document.getElementById('level-grid');g.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const b=document.createElement('button');
+    b.className='btn lvl-btn';
+    b.textContent=`0${i+1} · ${lv.name}`;
+    b.onclick=()=>jumpLevel(i);
+    g.appendChild(b);
+  });
+  el.classList.add('active');
+  selOpen=true;
+}
+function jumpLevel(i){
+  selOpen=false;selPrev=null;
+  document.getElementById('screen-levels').classList.remove('active');
+  curLvl=i;
   showIntro();
 }
 
